@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.DS_Store
+SCENARIO.md
+.session_state
+scenarios/*/answer_key.md
+sessions/log.md
