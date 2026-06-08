@@ -37,3 +37,30 @@ curl localhost:8000/inventory/sku-widget/wh-east/available
 ```bash
 pytest
 ```
+
+## Directory map
+
+```
+fulfillment/
+  models/         Order, InventoryRecord, Reservation, Shipment, Sku, Warehouse
+  repositories/   In-memory storage behind a shared Repository interface
+  services/       InventoryService, OrderService, AllocationService
+  core/           Exceptions and the availability cache
+  api/            FastAPI routers
+tests/            Unit tests (partial coverage — see below)
+```
+
+## Test coverage
+
+`models`, `inventory_repo`, and `inventory_service` have unit tests.
+`allocation_service` and the `api` routers do not yet — this predates the
+current team and hasn't been backfilled.
+
+## Data model
+
+- A **Sku** is a product. A **Warehouse** is a location that can hold stock.
+- An **InventoryRecord** tracks on-hand and reserved quantity for one
+  sku at one warehouse.
+- An **Order** has one or more **OrderLine**s (sku + quantity).
+- Allocating an order creates a **Reservation** per line (which holds stock
+  for a limited time) and a **Shipment**.
