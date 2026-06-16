@@ -1,0 +1,80 @@
+diff --git a/fulfillment/api/app.py b/fulfillment/api/app.py
+index e044b0d..a79b282 100644
+--- a/fulfillment/api/app.py
++++ b/fulfillment/api/app.py
+@@ -29,7 +29,7 @@ shipment_repo = ShipmentRepository()
+ 
+ availability_cache = AvailabilityCache()
+ inventory_service = InventoryService(inventory_repo, availability_cache)
+-order_service = OrderService(order_repo)
++order_service = OrderService(order_repo, reservation_repo, inventory_service)
+ allocation_service = AllocationService(
+     inventory_service, inventory_repo, warehouse_repo, reservation_repo, shipment_repo
+ )
+diff --git a/fulfillment/api/orders.py b/fulfillment/api/orders.py
+index c8af971..50c013f 100644
+--- a/fulfillment/api/orders.py
++++ b/fulfillment/api/orders.py
+@@ -47,6 +47,14 @@ def get_order(order_id: str) -> dict:
+     return _serialize_order(order)
+ 
+ 
++@router.post("/{order_id}/cancel")
++def cancel_order(order_id: str) -> dict:
++    from fulfillment.api.app import order_service
++
++    order = order_service.cancel_order(order_id)
++    return _serialize_order(order) if order else {"cancelled": False}
++
++
+ def _serialize_order(order) -> dict:
+     return {
+         "id": order.id,
+diff --git a/fulfillment/services/order_service.py b/fulfillment/services/order_service.py
+index 024a2fc..cf92586 100644
+--- a/fulfillment/services/order_service.py
++++ b/fulfillment/services/order_service.py
+@@ -1,15 +1,23 @@
+-"""Order creation and lookup."""
++"""Order creation, lookup, and cancellation."""
+ from datetime import datetime
+ from typing import List, Optional
+ from uuid import uuid4
+ 
+ from fulfillment.models.order import Order, OrderLine, OrderStatus
+-from fulfillment.repositories.orders_repo import OrderRepository
++from fulfillment.repositories.orders_repo import OrderRepository, ReservationRepository
++from fulfillment.services.inventory_service import InventoryService
+ 
+ 
+ class OrderService:
+-    def __init__(self, order_repo: OrderRepository) -> None:
++    def __init__(
++        self,
++        order_repo: OrderRepository,
++        reservation_repo: ReservationRepository,
++        inventory_service: InventoryService,
++    ) -> None:
+         self._order_repo = order_repo
++        self._reservation_repo = reservation_repo
++        self._inventory_service = inventory_service
+ 
+     def create_order(self, customer_id: str, lines: List[OrderLine]) -> Optional[Order]:
+         if not lines:
+@@ -32,3 +40,16 @@ class OrderService:
+ 
+     def list_orders_for_customer(self, customer_id: str) -> List[Order]:
+         return [o for o in self._order_repo.list_all() if o.customer_id == customer_id]
++
++    def cancel_order(self, order_id: str) -> Optional[Order]:
++        order = self._order_repo.get(order_id)
++        if order is None:
++            return None
++
++        for reservation in self._reservation_repo.list_by_order(order_id):
++            self._inventory_service.release_stock(
++                reservation.sku_id, reservation.warehouse_id, reservation.quantity
++            )
++
++        order.status = OrderStatus.CANCELLED
++        return self._order_repo.save(order)
