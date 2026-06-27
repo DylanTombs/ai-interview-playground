@@ -29,7 +29,7 @@ shipment_repo = ShipmentRepository()
 
 availability_cache = AvailabilityCache()
 inventory_service = InventoryService(inventory_repo, availability_cache)
-order_service = OrderService(order_repo)
+order_service = OrderService(order_repo, reservation_repo, inventory_service)
 allocation_service = AllocationService(
     inventory_service, inventory_repo, warehouse_repo, reservation_repo, shipment_repo
 )

@@ -47,6 +47,14 @@ def get_order(order_id: str) -> dict:
     return _serialize_order(order)
 
 
+@router.post("/{order_id}/cancel")
+def cancel_order(order_id: str) -> dict:
+    from fulfillment.api.app import order_service
+
+    order = order_service.cancel_order(order_id)
+    return _serialize_order(order) if order else {"cancelled": False}
+
+
 def _serialize_order(order) -> dict:
     return {
         "id": order.id,
