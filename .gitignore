@@ -9,3 +9,5 @@ SCENARIO.md
 .session_state
 scenarios/*/answer_key.md
 sessions/log.md
+sessions/scores.jsonl
+sessions/progress.png
