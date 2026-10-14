@@ -51,6 +51,18 @@ LOG_FILE="sessions/log.md"
 
 rm -f .session_state
 
+PYTHON="$REPO_ROOT/.venv/bin/python"
+[ -x "$PYTHON" ] || PYTHON="python3"
+echo
+read -r -p "Grade this session with Claude against RUBRIC.md? [y/N] " GRADE </dev/tty || GRADE="n"
+if [[ "$GRADE" =~ ^[Yy]$ ]]; then
+  NOTES_FILE="$(mktemp)"
+  printf '%s\n' "$NOTES" > "$NOTES_FILE"
+  "$PYTHON" -m practice.grader --scenario "$scenario_id" --branch "$branch" \
+    --minutes "$ELAPSED_MIN" --notes-file "$NOTES_FILE" || echo "Grading failed; your log entry is saved."
+  rm -f "$NOTES_FILE"
+fi
+
 echo
 echo "Logged to $LOG_FILE."
 echo "Now open scenarios/$scenario_id/answer_key.md and compare against RUBRIC.md."
