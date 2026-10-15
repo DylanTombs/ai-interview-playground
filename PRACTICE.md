@@ -1,8 +1,8 @@
 # Practice playground — how this repo works
 
 This repo simulates an AI-assisted coding interview round: an existing
-codebase, an ambiguous or bug-laden task, and a time box. `README.md` at
-the repo root is the in-universe artifact — the onboarding doc you'd
+codebase, an ambiguous or bug-laden task, and a time box. `ONBOARDING.md` is
+the in-universe artifact — the onboarding doc you'd
 actually be handed — and deliberately says nothing about the design debt
 or scenario mechanics below. Everything in this file is meta.
 
@@ -11,7 +11,7 @@ or scenario mechanics below. Everything in this file is meta.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-practice.txt
 ```
 
 ## Running a session
@@ -51,7 +51,7 @@ yourself against `RUBRIC.md`.
 
 ## Scenario bank
 
-Eight independent scenarios live under `scenarios/`, one per practice
+Eleven independent scenarios live under `scenarios/`, one per practice
 category:
 
 | ID | Category |
@@ -64,10 +64,15 @@ category:
 | `06-split-warehouse-shipment` | Multi-file trace |
 | `07-allocation-service-tests` | Extend with tests |
 | `08-reservation-ttl-conflict` | Contradicting requirements |
+| `09-idempotent-order-retries` | API design under ambiguity |
+| `10-stock-appears-from-nowhere` | Incident / input validation |
+| `11-order-stuck-pending` | Multi-file trace with a red herring |
 
 Each has `spec.md` (the prompt, exactly as you'd receive it) and
 `answer_key.md` (root cause, strong solution, and the trap/key decision
-point — off limits until you're done). `03` also ships a benchmark
+point — off limits until you're done). Answer keys are git-ignored so
+they never land in the public repo: keep your own copies locally, or
+grade without them (the grader judges on the rubric alone). `03` also ships a benchmark
 script; `05` ships the PR diff under review.
 
 ## Repo/branch model
@@ -84,7 +89,22 @@ script; `05` ships the PR diff under review.
   `new_session.sh` and are yours to commit freely on — diff one against
   its `scenario/<id>` parent to see exactly what you changed.
 
+## AI grading
+
+`end_session.sh` offers to grade the session with Claude. It sends the
+scenario spec, `RUBRIC.md`, your diff against `scenario/<id>`, your
+self-assessment and (if present locally) the answer key, and gets back a
+1-4 score per rubric axis with the evidence for it and one thing to do
+differently. Scores append to `sessions/scores.jsonl` (git-ignored).
+
+Needs credentials once: `ant auth login` (or set `ANTHROPIC_API_KEY`).
+Run it by hand with `python -m practice.grader --help`.
+
 ## Tracking progress
+
+`python -m practice.progress` prints your average and first-to-last
+trend per axis; add `--chart` for `sessions/progress.png`.
+
 
 `sessions/log.md` accumulates every session. Skim it periodically for
 trends: are you scoping faster over time? still over-trusting first-pass
