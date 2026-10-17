@@ -1,0 +1,6 @@
+.venv
+.git
+sessions
+scenarios
+__pycache__
+.pytest_cache

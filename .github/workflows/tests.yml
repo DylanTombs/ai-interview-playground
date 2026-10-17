@@ -1,0 +1,29 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-practice.txt pytest-cov
+      - run: pytest -q --cov=fulfillment --cov=practice --cov-report=term-missing
+      - name: Scripts parse
+        run: bash -n scripts/new_session.sh && bash -n scripts/end_session.sh
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t fulfillment .
+      - name: Smoke test the API
+        run: |
+          docker run -d -p 8000:8000 --name api fulfillment
+          for i in $(seq 1 20); do curl -fs localhost:8000/health && break; sleep 1; done
+          curl -fs -X POST localhost:8000/orders -H 'Content-Type: application/json' \
+            -d '{"customer_id": "ci", "lines": [{"sku_id": "sku-widget", "quantity": 1}]}'
